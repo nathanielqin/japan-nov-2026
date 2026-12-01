@@ -47,6 +47,17 @@ body{
 .touch-hint{position:absolute;left:50%;transform:translateX(-50%);display:none;
   font-size:.72rem;color:var(--muted)}
 
+/* Touch controls for the two actions that are otherwise keyboard-only. Hidden
+   on wide screens, where the legend above already names the shortcuts. */
+.tools{display:none;align-items:center;gap:.4rem;pointer-events:auto}
+.tools button{font:inherit;font-size:.72rem;line-height:1;color:var(--muted);
+  background:#121820;border:1px solid var(--rule);border-radius:2rem;
+  padding:.42rem .72rem;cursor:pointer;white-space:nowrap}
+.tools button[aria-pressed="true"]{border-color:var(--mark);color:var(--paper)}
+.gclose{display:none;position:fixed;top:1rem;right:1.25rem;z-index:61;font:inherit;
+  font-size:.74rem;color:var(--muted);background:#121820;border:1px solid var(--rule);
+  border-radius:2rem;padding:.44rem .9rem;cursor:pointer}
+
 /* ---------- stage ---------- */
 .stage{position:fixed;inset:0;z-index:10}
 .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
@@ -104,6 +115,7 @@ body{
 .cover .route{margin:1.5rem 0 0;font-size:clamp(.95rem,1.35vw,1.1rem);color:var(--muted);
   letter-spacing:.01em}
 .cover .hint{margin:2.4rem 0 0;font-size:.78rem;color:var(--muted);opacity:.62}
+.hint .tp{display:none}
 .cover .hint kbd{font:inherit;border:1px solid var(--rule);border-radius:.25rem;
   padding:.05rem .32rem;margin:0 .1rem}
 .strip{display:flex;gap:3px;margin-top:2.6rem;max-width:100%;flex-wrap:wrap}
@@ -115,6 +127,14 @@ body{
 /* ---------- progress rail ---------- */
 .rail{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 var(--pad) 1.5rem;
   display:flex;align-items:flex-end;gap:11px;pointer-events:none}
+/* The rail floats over the frames, so its leg names and dates can land on a
+   pale part of a photo and stop being readable. A scrim behind it settles that
+   without taking any height away from the image. z-index:-1 puts it behind the
+   rail's own content while staying inside the rail's stacking context, so it
+   still sits above the stage. */
+.rail::before{content:"";position:absolute;left:0;right:0;bottom:0;top:-2rem;
+  background:linear-gradient(to top,var(--ink) 34%,rgba(14,18,22,.86) 62%,rgba(14,18,22,0));
+  pointer-events:none;z-index:-1}
 .leg{display:flex;flex-direction:column;gap:.45rem;pointer-events:auto;min-width:0}
 .leg .ticks{display:flex;gap:3px;min-width:0}
 .leg .label{display:flex;flex-direction:column;gap:.12rem;min-width:0}
@@ -174,7 +194,21 @@ body{
   .note{max-width:none}
   .chrome .wordmark{display:none}
   .keys{display:none}
-  .touch-hint{display:block}
+  /* No keyboard here, so the two shortcut-only actions get real buttons, and
+     the cover's hint switches to the touch wording. The centred "swipe" hint
+     goes, since the tools now occupy that row and the cover says it instead. */
+  .tools{display:flex;flex:0 0 auto}
+  /* Buttons plus the place name come to 317px of the 320px a 360px phone has,
+     so give the label the right to truncate rather than wrap into the bar. */
+  .chrome .where{flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;
+    text-overflow:ellipsis}
+  .touch-hint{display:none}
+  .gclose{display:block}
+  /* Clear the heading out from under the Close button. */
+  .grid{padding-top:3.9rem}
+  .esc{display:none}
+  .hint .kb{display:none}
+  .hint .tp{display:inline}
   .leg .label{display:none}
   .cover h1{max-width:none}
   .slide.cover{justify-content:center;padding-bottom:5.5rem}
@@ -244,6 +278,10 @@ body{
 
 <div class="chrome top">
   <span class="wordmark">Ten days in Japan</span>
+  <span class="tools">
+    <button type="button" id="tgrid">All frames</button>
+    <button type="button" id="tsound" aria-pressed="false">Sound off</button>
+  </span>
   <span class="keys">
     <b><kbd>←</kbd><kbd>→</kbd> move</b>
     <b><kbd>G</kbd> all frames</b>
@@ -262,7 +300,8 @@ body{
 <nav class="rail" id="rail" aria-label="Trip progress"></nav>
 
 <div class="grid" id="grid" role="dialog" aria-modal="true" aria-label="All frames">
-  <h2>Every frame. Click one to jump, or press Escape.</h2>
+  <button class="gclose" id="gclose" type="button">Close</button>
+  <h2>Every frame. Choose one to jump<span class="esc">, or press Escape</span>.</h2>
   <div class="tiles" id="tiles"></div>
 </div>
 
@@ -274,6 +313,7 @@ const railEl = document.getElementById('rail');
 const whereEl = document.getElementById('where');
 const gridEl = document.getElementById('grid');
 const tilesEl = document.getElementById('tiles');
+const tsoundEl = document.getElementById('tsound');
 const SPREAD = { 1: '', 2: ' duo', 3: ' trio', 4: ' quad' };
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 
@@ -304,7 +344,8 @@ slides.forEach((s, i) => {
   if (s.cover) {
     sec.innerHTML =
       '<h1></h1><p class="route"></p>' +
-      '<p class="hint">Use <kbd>←</kbd> <kbd>→</kbd> or click. <kbd>g</kbd> for every frame.</p>' +
+      '<p class="hint"><span class="kb">Use <kbd>←</kbd> <kbd>→</kbd> or click. <kbd>g</kbd> for every frame.</span>' +
+      '<span class="tp">Swipe, or tap the sides. The buttons up top open every frame and turn sound on.</span></p>' +
       '<div class="strip"></div>';
     sec.querySelector('h1').textContent = s.title;
     sec.querySelector('.route').textContent = s.route;
@@ -469,7 +510,7 @@ function playState() {
 
 function toggleSound() {
   sound = !sound;
-  document.querySelectorAll('.sound').forEach(b => {
+  document.querySelectorAll('.sound,#tsound').forEach(b => {
     b.setAttribute('aria-pressed', String(sound));
     b.textContent = sound ? 'Sound on' : 'Sound off';
   });
@@ -488,6 +529,8 @@ function go(i) {
   /* Tells the stylesheet to pull the tap zones back to edge strips, so the
      middle of a scrolling frame row is free to swipe. */
   document.body.classList.toggle('multiframe', !s.cover && (s.items || []).length > 1);
+  /* Sound only means anything on a slide that carries a film. */
+  tsoundEl.hidden = !!s.cover || !(s.items || []).some(it => it.k === 'film');
   whereEl.innerHTML = '';
   if (!s.cover) {
     whereEl.append(s.leg);
@@ -519,6 +562,13 @@ document.getElementById('zprev').onclick = zoneClick(prev);
 
 function openGrid() { gridEl.classList.add('open'); tilesEl.querySelector('button').focus(); }
 function closeGrid() { gridEl.classList.remove('open'); }
+
+/* Touch equivalents of the g and m shortcuts. The grid also needs an explicit
+   Close, because a phone has no Escape to dismiss it with and otherwise the
+   only way out is picking a frame. */
+document.getElementById('tgrid').onclick = e => { e.stopPropagation(); openGrid(); };
+document.getElementById('gclose').onclick = e => { e.stopPropagation(); closeGrid(); };
+tsoundEl.onclick = e => { e.stopPropagation(); toggleSound(); };
 
 addEventListener('keydown', e => {
   if (gridEl.classList.contains('open')) {
