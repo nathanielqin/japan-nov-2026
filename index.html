@@ -85,6 +85,11 @@ body{
 .note{margin:.7rem 0 0;font-size:.95rem;line-height:1.62;color:var(--muted);max-width:32ch}
 .note em,.place em{font-style:italic;color:var(--paper)}
 .when{margin:1.15rem 0 0;font-size:.78rem;color:var(--muted);opacity:.78;letter-spacing:.015em}
+/* Frame counter for slides holding more than one frame. Hidden wherever the
+   whole row is visible at once; only earns its place when the row scrolls. */
+.frames{display:none;margin:0 0 .75rem;font-size:.72rem;color:var(--muted);
+  letter-spacing:.04em;text-transform:uppercase}
+.frames .cur{color:var(--paper)}
 .sound{margin-top:1.2rem;pointer-events:auto;background:none;border:1px solid var(--rule);
   color:var(--muted);font:inherit;font-size:.76rem;padding:.34rem .72rem;border-radius:2rem;
   cursor:pointer;transition:border-color .25s,color .25s}
@@ -158,10 +163,13 @@ body{
 @media (max-width:860px){
   .slide{padding:4.25rem 1.25rem 5rem}
   .group{flex-direction:column;align-items:flex-start;gap:1.1rem}
-  .frame{height:min(58vh,520px)}
-  .group.duo  .frame{height:min(42vh,380px)}
-  .group.trio .frame{height:min(34vh,310px)}
-  .group.quad .frame{height:min(27vh,250px)}
+  /* These frames take their width from the image's own 3:4 ratio, so a height
+     set purely in vh runs them past the side padding on a tall phone: 58vh of
+     an 844px screen is a 367px-wide frame inside 350px of room, and on a
+     360x800 Android it leaves the screen entirely. The third term is that
+     limit written as a height: width = 0.75 x height, so height may not pass
+     (100vw - 2.5rem) / 0.75. It only binds where the frame would have spilled. */
+  .frame{height:min(58vh,520px,calc(133.333vw - 3.334rem))}
   .meta{width:100%;padding-bottom:0}
   .note{max-width:none}
   .chrome .wordmark{display:none}
@@ -170,8 +178,54 @@ body{
   .leg .label{display:none}
   .cover h1{max-width:none}
   .slide.cover{justify-content:center;padding-bottom:5.5rem}
+
+  /* A phone cannot stand two or four portrait frames side by side: at 390px a
+     pair wants a 539px row and the four-up 708px, against 350px of usable
+     width. They used to bleed off the edge with no way to reach them, since
+     the body never scrolls. Let the row scroll horizontally instead, snapping
+     frame by frame with the next one peeking so there is a visible hint that
+     it moves. Caption and counter sit below, as before. */
+  .group.duo .plates,.group.trio .plates,.group.quad .plates{
+    align-self:stretch;overflow-x:auto;overflow-y:hidden;
+    scroll-snap-type:x mandatory;scroll-padding-left:1.25rem;
+    -webkit-overflow-scrolling:touch;scrollbar-width:none;
+    margin-left:-1.25rem;margin-right:-1.25rem;
+    padding-left:1.25rem;padding-right:1.25rem}
+  .group.duo .plates::-webkit-scrollbar,
+  .group.trio .plates::-webkit-scrollbar,
+  .group.quad .plates::-webkit-scrollbar{display:none}
+  /* Height drives width here, because these frames take their width from the
+     image's own ratio: 104vw of height lands each portrait frame at roughly
+     78% of the screen. The vh term keeps the caption on screen on short
+     phones, where height binds before width does — but on its own it collapses
+     in landscape, where 100vh - 360px is 15px on a 667x375 screen. The 200px
+     floor holds that up; there the whole row fits anyway and never scrolls. */
+  .group.duo .frame,.group.trio .frame,.group.quad .frame{
+    scroll-snap-align:start;
+    height:clamp(200px,min(104vw,calc(100vh - 360px)),540px)}
+
+  /* Let a tall caption be reached rather than clipped. overflow-y alone would
+     compute overflow-x to auto and expose the row's negative margins as a
+     second scrollbar, so pin that shut. Auto margins keep the group centred
+     while it fits and release to the top once it does not. */
+  .slide{align-items:flex-start;overflow-y:auto;overflow-x:hidden;
+    overscroll-behavior:contain}
+  .group{margin-top:auto;margin-bottom:auto}
+
   .strip{margin-top:2rem}
   .strip button{width:19px;height:27px}
+}
+
+/* The row only really scrolls in portrait: in landscape the 200px floor leaves
+   every frame on screen at once. So the two things that exist purely to serve
+   scrolling belong to portrait alone — the counter, which would otherwise
+   promise a swipe that does nothing, and pulling the tap zones back off the
+   middle of the screen so a swipe can reach the row at all. Orientation stands
+   in for "the row scrolls" exactly here, with nothing to measure after layout. */
+@media (max-width:860px) and (orientation:portrait){
+  .frames{display:block}
+  body.multiframe .zone.prev{width:64px}
+  body.multiframe .zone.next{left:auto;right:0;width:64px}
 }
 /* Past ~1900px the caption column stays put, so lift the body text a little
    to keep its weight against a much larger frame. */
@@ -291,6 +345,30 @@ slides.forEach((s, i) => {
     });
     const meta = document.createElement('div');
     meta.className = 'meta';
+    /* Where the row scrolls, say how many frames there are rather than leaving
+       it to be found. CSS shows this only at the width where the row scrolls. */
+    if (s.items.length > 1) {
+      const fc = document.createElement('p');
+      fc.className = 'frames';
+      const cur = document.createElement('span');
+      cur.className = 'cur'; cur.textContent = '1';
+      fc.appendChild(cur);
+      fc.appendChild(document.createTextNode(' / ' + s.items.length + ' · swipe'));
+      meta.appendChild(fc);
+      /* Whichever frame sits nearest the middle of the scrollport is the one
+         being read. Measuring beats dividing scrollLeft by a frame width,
+         which the leading padding and the final short scroll both skew. */
+      plates.addEventListener('scroll', () => {
+        const mid = plates.getBoundingClientRect().left + plates.clientWidth / 2;
+        let best = 0, bd = Infinity;
+        Array.prototype.forEach.call(plates.children, (f, k) => {
+          const b = f.getBoundingClientRect();
+          const d = Math.abs(b.left + b.width / 2 - mid);
+          if (d < bd) { bd = d; best = k; }
+        });
+        cur.textContent = String(best + 1);
+      }, { passive: true });
+    }
     const h = document.createElement('h2'); h.className = 'place'; rich(h, s.place);
     meta.appendChild(h);
     if (s.note) { const p = document.createElement('p'); p.className = 'note'; rich(p, s.note); meta.appendChild(p); }
@@ -407,6 +485,9 @@ function go(i) {
   playState();
 
   const s = slides[at];
+  /* Tells the stylesheet to pull the tap zones back to edge strips, so the
+     middle of a scrolling frame row is free to swipe. */
+  document.body.classList.toggle('multiframe', !s.cover && (s.items || []).length > 1);
   whereEl.innerHTML = '';
   if (!s.cover) {
     whereEl.append(s.leg);
@@ -457,11 +538,38 @@ addEventListener('keydown', e => {
   }
 });
 
-let tx = 0, ty = 0;
-addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+/* On a slide whose frame row scrolls, a sideways swipe is ambiguous: it could
+   mean the next frame or the next slide. Resolve it the way nested carousels
+   normally do. The swipe scrolls the row, and only when the row already sits
+   at the end it is being pushed towards does the gesture pass through to the
+   slides. The row's position has to be read at touchstart, because by touchend
+   the browser has already scrolled it. */
+let tx = 0, ty = 0, row = null, rowAt = 0;
+
+function scrollingRow(el) {
+  for (; el && el !== document; el = el.parentElement) {
+    if (el.classList && el.classList.contains('plates') &&
+        el.scrollWidth > el.clientWidth + 1) return el;
+  }
+  return null;
+}
+
+addEventListener('touchstart', e => {
+  tx = e.touches[0].clientX; ty = e.touches[0].clientY;
+  row = scrollingRow(e.target);
+  rowAt = row ? row.scrollLeft : 0;
+}, { passive: true });
+
 addEventListener('touchend', e => {
   const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
-  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? next() : prev();
+  if (Math.abs(dx) <= 48 || Math.abs(dx) <= Math.abs(dy)) return;
+  if (row) {
+    const max = row.scrollWidth - row.clientWidth;
+    /* dx < 0 is a leftward swipe, meaning "next": hand it on only at the far
+       right. A rightward swipe means "previous", so only at the far left. */
+    if (dx < 0 ? rowAt < max - 1 : rowAt > 1) return;
+  }
+  dx < 0 ? next() : prev();
 }, { passive: true });
 
 go(0);
