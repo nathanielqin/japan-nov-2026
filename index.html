@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<title>Ten days in Japan</title>
+<style>
+*,*::before,*::after{box-sizing:border-box}
+html,body{margin:0;height:100%}
+
+:root{
+  --ink:#0E1216;
+  --ink-lift:#161C23;
+  --paper:#ECE6DC;
+  --muted:#878E96;
+  --rule:#232A32;
+  --mark:#C8452F;
+  --ease:cubic-bezier(.22,.61,.36,1);
+  --pad:clamp(1.25rem,5vw,6rem);
+}
+
+body{
+  background:var(--ink);
+  color:var(--paper);
+  font-family:"Avenir Next","Avenir","Segoe UI Variable Display","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-weight:400;
+  -webkit-font-smoothing:antialiased;
+  overflow:hidden;
+  overscroll-behavior:none;
+}
+
+/* ---------- chrome ---------- */
+.chrome{position:fixed;left:0;right:0;z-index:40;padding:0 var(--pad);display:flex;
+  align-items:center;justify-content:space-between;gap:1rem;pointer-events:none}
+.chrome.top{top:0;height:4.25rem}
+.chrome .wordmark{font-size:.78rem;letter-spacing:.02em;color:var(--muted)}
+.chrome .where{font-size:.82rem;color:var(--paper);text-align:right;opacity:.9}
+.chrome .where .day{color:var(--muted);margin-left:.6rem}
+
+/* persistent shortcut legend, centred independently of the two side items */
+.keys{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;
+  gap:.9rem;font-size:.72rem;color:var(--muted);white-space:nowrap}
+.keys b{font-weight:400;display:inline-flex;align-items:center;gap:.3rem}
+.keys kbd{font-family:inherit;font-size:.67rem;line-height:1;border:1px solid var(--rule);
+  border-radius:.25rem;padding:.24rem .38rem;color:var(--paper);background:#121820}
+.touch-hint{position:absolute;left:50%;transform:translateX(-50%);display:none;
+  font-size:.72rem;color:var(--muted)}
+
+/* ---------- stage ---------- */
+.stage{position:fixed;inset:0;z-index:10}
+.slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  padding:4.5rem var(--pad) 5.25rem;opacity:0;visibility:hidden;
+  transition:opacity .42s var(--ease),visibility 0s linear .42s}
+.slide.on{opacity:1;visibility:visible;transition:opacity .42s var(--ease),visibility 0s}
+
+.group{display:flex;align-items:flex-end;gap:clamp(1.5rem,4vw,4.5rem);max-width:100%}
+.plates{display:flex;align-items:flex-end;gap:clamp(.5rem,1.2vw,1.2rem);min-width:0}
+
+/* Frame heights carry a vw cap as well as a vh cap: these are all portrait
+   frames, so on a tall-but-narrow window a purely vh-driven height makes the
+   row wider than the viewport. Runs of three or four stack the caption below
+   instead of beside, which is the only way four portraits fit a 1440px screen. */
+.frame{margin:0;position:relative;height:min(1800px,55vw,calc(100vh - 176px));flex:0 0 auto;
+  background:var(--ink-lift);overflow:hidden;line-height:0;
+  box-shadow:0 1.5rem 3.5rem rgba(0,0,0,.45);
+  transform:scale(.985);transition:transform .52s var(--ease)}
+.slide.on .frame{transform:scale(1)}
+.group.duo  .frame{height:min(1500px,40vw,calc(100vh - 176px))}
+.group.trio .frame{height:min(1300px,36vw,calc(100vh - 354px))}
+.group.quad .frame{height:min(1100px,27vw,calc(100vh - 354px))}
+.group.trio,.group.quad{flex-direction:column;align-items:flex-start;
+  gap:clamp(1rem,2vw,1.75rem)}
+.group.trio .meta,.group.quad .meta{width:100%;padding-bottom:0}
+.group.trio .note,.group.quad .note{max-width:64ch}
+.frame img,.frame video{height:100%;width:auto;max-width:100%;display:block;object-fit:cover}
+
+/* ---------- caption ---------- */
+.meta{flex:0 1 auto;width:min(34ch,30vw);padding-bottom:.35rem;
+  opacity:0;transform:translateY(.55rem);
+  transition:opacity .5s var(--ease) .1s,transform .5s var(--ease) .1s}
+.slide.on .meta{opacity:1;transform:none}
+.place{margin:0;font-size:clamp(1.3rem,2.05vw,2rem);font-weight:500;line-height:1.14;
+  letter-spacing:-.012em}
+.note{margin:.7rem 0 0;font-size:.95rem;line-height:1.62;color:var(--muted);max-width:32ch}
+.note em,.place em{font-style:italic;color:var(--paper)}
+.when{margin:1.15rem 0 0;font-size:.78rem;color:var(--muted);opacity:.78;letter-spacing:.015em}
+.sound{margin-top:1.2rem;pointer-events:auto;background:none;border:1px solid var(--rule);
+  color:var(--muted);font:inherit;font-size:.76rem;padding:.34rem .72rem;border-radius:2rem;
+  cursor:pointer;transition:border-color .25s,color .25s}
+.sound:hover{border-color:var(--muted);color:var(--paper)}
+.sound[aria-pressed="true"]{border-color:var(--mark);color:var(--paper)}
+
+/* ---------- title card ---------- */
+.slide.cover{flex-direction:column;align-items:flex-start;justify-content:flex-end;
+  padding-bottom:7rem}
+.cover h1{margin:0;font-size:clamp(2.5rem,7.2vw,6rem);font-weight:500;line-height:.97;
+  letter-spacing:-.025em;max-width:14ch}
+.cover .route{margin:1.5rem 0 0;font-size:clamp(.95rem,1.35vw,1.1rem);color:var(--muted);
+  letter-spacing:.01em}
+.cover .hint{margin:2.4rem 0 0;font-size:.78rem;color:var(--muted);opacity:.62}
+.cover .hint kbd{font:inherit;border:1px solid var(--rule);border-radius:.25rem;
+  padding:.05rem .32rem;margin:0 .1rem}
+.strip{display:flex;gap:3px;margin-top:2.6rem;max-width:100%;flex-wrap:wrap}
+.strip button{width:24px;height:34px;padding:0;border:0;background:var(--ink-lift);
+  cursor:pointer;opacity:.5;transition:opacity .25s,transform .25s;overflow:hidden}
+.strip button img{width:100%;height:100%;object-fit:cover;display:block}
+.strip button:hover,.strip button:focus-visible{opacity:1;transform:translateY(-3px)}
+
+/* ---------- progress rail ---------- */
+.rail{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:0 var(--pad) 1.5rem;
+  display:flex;align-items:flex-end;gap:11px;pointer-events:none}
+.leg{display:flex;flex-direction:column;gap:.45rem;pointer-events:auto;min-width:0}
+.leg .ticks{display:flex;gap:3px;min-width:0}
+.leg .label{display:flex;flex-direction:column;gap:.12rem;min-width:0}
+.leg .name{font-size:.68rem;color:var(--muted);opacity:.45;letter-spacing:.02em;
+  white-space:nowrap;transition:opacity .3s var(--ease),color .3s var(--ease)}
+.leg .dates{font-size:.62rem;color:var(--muted);opacity:.3;white-space:nowrap;
+  transition:opacity .3s var(--ease)}
+.leg.here .name{opacity:1;color:var(--paper)}
+.leg.here .dates{opacity:.72}
+.tick{width:.95rem;flex:0 1 auto;min-width:5px;height:3px;border:0;padding:0;
+  background:var(--rule);cursor:pointer;
+  transition:background .3s var(--ease),height .3s var(--ease)}
+.tick.film{height:6px}
+.tick.seen{background:#49525c}
+.tick.now{background:var(--mark);height:6px}
+.tick:hover{background:var(--paper)}
+.counter{margin-left:auto;font-size:.76rem;color:var(--muted);pointer-events:auto;
+  background:none;border:0;font-family:inherit;cursor:pointer;padding:0 0 .1rem;
+  white-space:nowrap;align-self:flex-end}
+.counter:hover{color:var(--paper)}
+
+/* ---------- click zones ---------- */
+.zone{position:fixed;top:0;bottom:0;width:22%;z-index:30;border:0;background:none;
+  cursor:pointer;opacity:0}
+.zone.prev{left:0;cursor:w-resize}
+.zone.next{right:0;left:22%;width:auto;cursor:e-resize}
+.zone:focus-visible{opacity:1;background:rgba(236,230,220,.04);outline:none}
+
+/* ---------- grid overlay ---------- */
+.grid{position:fixed;inset:0;z-index:60;background:#0A0D11;padding:var(--pad);
+  overflow-y:auto;display:none}
+.grid.open{display:block}
+.grid h2{margin:0 0 1.75rem;font-size:1rem;font-weight:400;color:var(--muted)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:.7rem}
+.tiles button{position:relative;aspect-ratio:3/4;padding:0;border:0;background:var(--ink-lift);
+  cursor:pointer;overflow:hidden}
+.tiles img{width:100%;height:100%;object-fit:cover;display:block;opacity:.72;
+  transition:opacity .25s var(--ease),transform .5s var(--ease)}
+.tiles button:hover img,.tiles button:focus-visible img{opacity:1;transform:scale(1.04)}
+.tiles .lab{position:absolute;left:0;right:0;bottom:0;padding:1.4rem .5rem .45rem;
+  font-size:.7rem;text-align:left;line-height:1.25;color:var(--paper);
+  display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;
+  background:linear-gradient(transparent,rgba(8,10,13,.9) 55%)}
+
+/* ---------- responsive ---------- */
+@media (max-width:860px){
+  .slide{padding:4.25rem 1.25rem 5rem}
+  .group{flex-direction:column;align-items:flex-start;gap:1.1rem}
+  .frame{height:min(58vh,520px)}
+  .group.duo  .frame{height:min(42vh,380px)}
+  .group.trio .frame{height:min(34vh,310px)}
+  .group.quad .frame{height:min(27vh,250px)}
+  .meta{width:100%;padding-bottom:0}
+  .note{max-width:none}
+  .chrome .wordmark{display:none}
+  .keys{display:none}
+  .touch-hint{display:block}
+  .leg .label{display:none}
+  .cover h1{max-width:none}
+  .slide.cover{justify-content:center;padding-bottom:5.5rem}
+  .strip{margin-top:2rem}
+  .strip button{width:19px;height:27px}
+}
+/* Past ~1900px the caption column stays put, so lift the body text a little
+   to keep its weight against a much larger frame. */
+@media (min-width:1900px){
+  .note{font-size:1.05rem}
+  .when{font-size:.84rem}
+}
+@media (prefers-reduced-motion:reduce){
+  *{transition-duration:.01ms!important;animation-duration:.01ms!important}
+  .frame{transform:none!important}
+}
+:focus-visible{outline:2px solid var(--mark);outline-offset:3px}
+</style>
+</head>
+<body>
+
+<div class="chrome top">
+  <span class="wordmark">Ten days in Japan</span>
+  <span class="keys">
+    <b><kbd>←</kbd><kbd>→</kbd> move</b>
+    <b><kbd>G</kbd> all frames</b>
+    <b><kbd>M</kbd> sound</b>
+    <b><kbd>F</kbd> full screen</b>
+  </span>
+  <span class="touch-hint">Swipe, or tap the sides</span>
+  <span class="where" id="where"></span>
+</div>
+
+<main class="stage" id="stage"></main>
+
+<button class="zone prev" id="zprev" aria-label="Previous"></button>
+<button class="zone next" id="znext" aria-label="Next"></button>
+
+<nav class="rail" id="rail" aria-label="Trip progress"></nav>
+
+<div class="grid" id="grid" role="dialog" aria-modal="true" aria-label="All frames">
+  <h2>Every frame. Click one to jump, or press Escape.</h2>
+  <div class="tiles" id="tiles"></div>
+</div>
+
+<script>
+const DATA = {"slides":[{"cover":true,"title":"Ten days in Japan","route":"Tokyo to Osaka, 10–20 November 2026","items":[]},{"cover":false,"leg":"Tokyo","place":"First evening","short":"First evening","note":"Landed, checked in, and found the mirror too short to fit all of me into. Dinner was a konbini bento.","when":"Tuesday 10 November, 8:50pm–9:19pm","day":"10 Nov","iso":"2026-11-10","isoEnd":"2026-11-10","items":[{"k":"photo","src":"media/01-first-evening-1.jpg","thumb":"media/thumbs/01-first-evening-1.jpg"},{"k":"photo","src":"media/01-first-evening-2.jpg","thumb":"media/thumbs/01-first-evening-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Akihabara","short":"Akihabara","note":"One of a thousand trading card walls, and a round of Pop'n Music at an arcade.","when":"Wednesday 11 November, 10:53am–1:16pm","day":"11 Nov","iso":"2026-11-11","isoEnd":"2026-11-11","items":[{"k":"film","src":"media/02-akihabara-1.mp4","poster":"media/posters/02-akihabara-1.jpg","thumb":"media/thumbs/02-akihabara-1.jpg"},{"k":"photo","src":"media/02-akihabara-2.jpg","thumb":"media/thumbs/02-akihabara-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Gyukatsu","short":"Gyukatsu","note":"Breaded beef cutlet in Shibuya, served rare with a hot stone at the table so you cook each slice as far as you want it. Thanks to Molly for the rec.","when":"Wednesday 11 November, 3:38pm","day":"11 Nov","iso":"2026-11-11","isoEnd":"2026-11-11","items":[{"k":"film","src":"media/03-gyukatsu.mp4","poster":"media/posters/03-gyukatsu.jpg","thumb":"media/thumbs/03-gyukatsu.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Nintendo Tokyo, then the Pokémon Center","short":"Nintendo Tokyo","note":"Three minutes apart, same floor of Shibuya PARCO.","when":"Wednesday 11 November, 4:26pm–4:29pm","day":"11 Nov","iso":"2026-11-11","isoEnd":"2026-11-11","items":[{"k":"film","src":"media/04-nintendo-tokyo-1.mp4","poster":"media/posters/04-nintendo-tokyo-1.jpg","thumb":"media/thumbs/04-nintendo-tokyo-1.jpg"},{"k":"film","src":"media/04-nintendo-tokyo-2.mp4","poster":"media/posters/04-nintendo-tokyo-2.jpg","thumb":"media/thumbs/04-nintendo-tokyo-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Shibuya Scramble","short":"Shibuya Scramble","note":"Rush hour on the first full evening. So many people. Soooo many people.","when":"Wednesday 11 November, 5:45pm","day":"11 Nov","iso":"2026-11-11","isoEnd":"2026-11-11","items":[{"k":"photo","src":"media/05-shibuya-scramble.jpg","thumb":"media/thumbs/05-shibuya-scramble.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Dinner in the hotel room","short":"Dinner in the room","note":"The Zaku Zaku Juicy Mac, melon Fanta, fries, and the black-and-white Sankaku Choco Pie set. McDonald's Japan suspended that chicken line nationwide the next day because it was selling faster than they could supply the patties.","when":"Wednesday 11 November, 8:23pm","day":"11 Nov","iso":"2026-11-11","isoEnd":"2026-11-11","items":[{"k":"photo","src":"media/06-dinner-in-the-room.jpg","thumb":"media/thumbs/06-dinner-in-the-room.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Pastry breakfast","short":"Pastry breakfast","note":"An Earl Grey croissant and a matcha latte in Shinjuku.","when":"Thursday 12 November, 9:09am","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/07-pastry-breakfast.jpg","thumb":"media/thumbs/07-pastry-breakfast.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Nakamise-dōri","short":"Nakamise-dōri","note":"The approach to Sensō-ji, the oldest temple in Tokyo, over in Asakusa. Stalls the whole way down, mid-morning.","when":"Thursday 12 November, 10:15am","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"film","src":"media/08-nakamise-d-ri.mp4","poster":"media/posters/08-nakamise-d-ri.jpg","thumb":"media/thumbs/08-nakamise-d-ri.jpg"}]},{"cover":false,"leg":"Tokyo","place":"大吉, the best fortune","short":"大吉, the best fortune","note":"A hundred yen, shake the tin, pull out a numbered stick at random. Mine was no. 90 — daikichi, the best of the seven results. Sensō-ji still hands out plenty of bad luck too: 30 of its 100 slips are kyō, where most temples have quietly cut theirs to almost none.","when":"Thursday 12 November, 10:42am","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/09-the-best-fortune.jpg","thumb":"media/thumbs/09-the-best-fortune.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Street bites","short":"Street bites","note":"Mitarashi dango, sweet-salty grilled mochi, straight off the skewer. Then a ningyō-yaki — red bean pastry — molded as Raijin, the thunder god from the gate at the top of the street.","when":"Thursday 12 November, 10:59am–11:12am","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/10-street-bites-1.jpg","thumb":"media/thumbs/10-street-bites-1.jpg"},{"k":"photo","src":"media/10-street-bites-2.jpg","thumb":"media/thumbs/10-street-bites-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Don Quijote","short":"Don Quijote","note":"*The* tourist shopping spot. Six floors. I spent an hour in here.","when":"Thursday 12 November, 12:19pm","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/11-don-quijote.jpg","thumb":"media/thumbs/11-don-quijote.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Tonkotsu ramen","short":"Tonkotsu ramen","note":"Ichiran Ramen in Shinjuku, extra chashu. You order on a paper form and eat in your own partitioned booth.","when":"Thursday 12 November, 3:00pm","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/12-tonkotsu-ramen.jpg","thumb":"media/thumbs/12-tonkotsu-ramen.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Meiji Jingū, and a soft serve after","short":"Meiji Jingū","note":"An afternoon walk through the grounds. The forest looks ancient, but every tree in it was planted by hand in the 1920s.","when":"Thursday 12 November, 3:47pm–3:53pm","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/13-meiji-jing-1.jpg","thumb":"media/thumbs/13-meiji-jing-1.jpg"},{"k":"photo","src":"media/13-meiji-jing-2.jpg","thumb":"media/thumbs/13-meiji-jing-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"The ginkgo avenue","short":"The ginkgo avenue","note":"Icho Namiki at Meiji Jingū Gaien — 146 ginkgo trees that are supposed to be solid gold by the end of November. Mine were still green, only the crowns turning. About two weeks early.","when":"Thursday 12 November, 4:44pm","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/14-the-ginkgo-avenue.jpg","thumb":"media/thumbs/14-the-ginkgo-avenue.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Katsu curry at CoCo Ichibanya","short":"Katsu curry at CoCo Ichibanya","note":"One of the biggest curry chains in Japan. Quick and very good.","when":"Thursday 12 November, 5:24pm","day":"12 Nov","iso":"2026-11-12","isoEnd":"2026-11-12","items":[{"k":"photo","src":"media/15-katsu-curry-at-coco-ichibany.jpg","thumb":"media/thumbs/15-katsu-curry-at-coco-ichibany.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Sushi, ordered by tablet","short":"Sushi, ordered by tablet","note":"Everything ordered off the screen at the table. The squid onigiri had a waxy texture I couldn't get past.","when":"Friday 13 November, 11:14am","day":"13 Nov","iso":"2026-11-13","isoEnd":"2026-11-13","items":[{"k":"photo","src":"media/16-sushi-ordered-by-tablet.jpg","thumb":"media/thumbs/16-sushi-ordered-by-tablet.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Tokyo Tower, and the ride up","short":"Tokyo Tower","note":"Seen first over the roof of Zōjō-ji, then out through the glass wall of the elevator on the way up.","when":"Friday 13 November, 1:46pm–2:00pm","day":"13 Nov","iso":"2026-11-13","isoEnd":"2026-11-13","items":[{"k":"photo","src":"media/17-tokyo-tower-1.jpg","thumb":"media/thumbs/17-tokyo-tower-1.jpg"},{"k":"film","src":"media/17-tokyo-tower-2.mp4","poster":"media/posters/17-tokyo-tower-2.jpg","thumb":"media/thumbs/17-tokyo-tower-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Hokkaido milk soft serve","short":"Soft serve","note":"Dolce Tacubo — the dessert counter spun off from TACUBO, a Michelin-starred Italian restaurant in Daikanyama. The soft serve is Hokkaido milk.","when":"Friday 13 November, 2:58pm","day":"13 Nov","iso":"2026-11-13","isoEnd":"2026-11-13","items":[{"k":"photo","src":"media/18-soft-serve.jpg","thumb":"media/thumbs/18-soft-serve.jpg"}]},{"cover":false,"leg":"Tokyo","place":"Omoide Yokocho","short":"Omoide Yokocho","note":"Lanterns and narrow alleyways behind Shinjuku station, and yakitori at a skewer stall.","when":"Friday 13 November, 5:13pm–5:43pm","day":"13 Nov","iso":"2026-11-13","isoEnd":"2026-11-13","items":[{"k":"photo","src":"media/19-omoide-yokocho-1.jpg","thumb":"media/thumbs/19-omoide-yokocho-1.jpg"},{"k":"photo","src":"media/19-omoide-yokocho-2.jpg","thumb":"media/thumbs/19-omoide-yokocho-2.jpg"}]},{"cover":false,"leg":"Tokyo","place":"A beautiful parfait","short":"A beautiful parfait","note":"At Parfaiteria bel. Going out for a parfait after dinner or drinks is a whole genre here — the shime parfait, the one that closes the night.","when":"Friday 13 November, 6:35pm","day":"13 Nov","iso":"2026-11-13","isoEnd":"2026-11-13","items":[{"k":"photo","src":"media/20-a-beautiful-parfait.jpg","thumb":"media/thumbs/20-a-beautiful-parfait.jpg"}]},{"cover":false,"leg":"Hakone","place":"Kamo nanban soba","short":"Kamo nanban soba","note":"Duck and leek in hot broth. Lunch at a stall in Hakone, straight off the train.","when":"Saturday 14 November, 1:25pm","day":"14 Nov","iso":"2026-11-14","isoEnd":"2026-11-14","items":[{"k":"photo","src":"media/21-kamo-nanban-soba.jpg","thumb":"media/thumbs/21-kamo-nanban-soba.jpg"}]},{"cover":false,"leg":"Hakone","place":"Onsen views","short":"Onsen views","note":"The valley from the private bath on my balcony. A little too hot, which didn't stop me getting in three times in one day.","when":"Saturday 14 November, 3:44pm","day":"14 Nov","iso":"2026-11-14","isoEnd":"2026-11-14","items":[{"k":"photo","src":"media/22-onsen-views.jpg","thumb":"media/thumbs/22-onsen-views.jpg"}]},{"cover":false,"leg":"Hakone","place":"Dinner at the counter","short":"Dinner at the counter","note":"Five courses, cooked in front of me on the teppan. I couldn't tell you everything that was in it, but it was all very good.","when":"Saturday 14 November, 5:10pm","day":"14 Nov","iso":"2026-11-14","isoEnd":"2026-11-14","items":[{"k":"photo","src":"media/23-dinner-at-the-counter.jpg","thumb":"media/thumbs/23-dinner-at-the-counter.jpg"}]},{"cover":false,"leg":"Westbound","place":"Shinkansen","short":"Shinkansen","note":"On the way to Kyoto. I knew it was fast. I did not know it was *this* fast.","when":"Sunday 15 November, 12:19pm","day":"15 Nov","iso":"2026-11-15","isoEnd":"2026-11-15","items":[{"k":"film","src":"media/24-shinkansen.mp4","poster":"media/posters/24-shinkansen.jpg","thumb":"media/thumbs/24-shinkansen.jpg"}]},{"cover":false,"leg":"Kyoto","place":"The Kamo River after dark","short":"The Kamo River after dark","note":"A walk along the water on the first evening in Kyoto.","when":"Sunday 15 November, 6:15pm","day":"15 Nov","iso":"2026-11-15","isoEnd":"2026-11-15","items":[{"k":"photo","src":"media/25-the-kamo-river-after-dark.jpg","thumb":"media/thumbs/25-the-kamo-river-after-dark.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Kyoto Engine Ramen","short":"Kyoto Engine Ramen","note":"Heavily hyped. Honestly, not that good.","when":"Sunday 15 November, 6:48pm","day":"15 Nov","iso":"2026-11-15","isoEnd":"2026-11-15","items":[{"k":"photo","src":"media/26-kyoto-engine-ramen.jpg","thumb":"media/thumbs/26-kyoto-engine-ramen.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Bamboo on the Fushimi Inari trail","short":"Bamboo on the trail","note":"No famous name for this one — it's just the path up Mt. Inari. I followed it and accidentally ended up at the summit, 233m and a two-hour round trip.","when":"Monday 16 November, 9:55am","day":"16 Nov","iso":"2026-11-16","isoEnd":"2026-11-16","items":[{"k":"photo","src":"media/27-bamboo-on-the-trail.jpg","thumb":"media/thumbs/27-bamboo-on-the-trail.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Ten thousand torii gates","short":"Ten thousand torii","note":"The dense stretch everyone photographs, Senbon Torii, is right at the bottom. This is near the summit, where the crowd has thinned out to almost nobody.","when":"Monday 16 November, 10:44am","day":"16 Nov","iso":"2026-11-16","isoEnd":"2026-11-16","items":[{"k":"photo","src":"media/28-ten-thousand-torii.jpg","thumb":"media/thumbs/28-ten-thousand-torii.jpg"}]},{"cover":false,"leg":"Kyoto","place":"The stalls below Fushimi Inari","short":"The stalls below Fushimi Inari","note":"A ten-yen-coin cheese bread, yakitori on a stick, yakisoba, and strawberry and shine muscat daifuku.","when":"Monday 16 November, 11:43am–12:07pm","day":"16 Nov","iso":"2026-11-16","isoEnd":"2026-11-16","items":[{"k":"photo","src":"media/29-the-stalls-below-fushimi-ina-1.jpg","thumb":"media/thumbs/29-the-stalls-below-fushimi-ina-1.jpg"},{"k":"photo","src":"media/29-the-stalls-below-fushimi-ina-2.jpg","thumb":"media/thumbs/29-the-stalls-below-fushimi-ina-2.jpg"},{"k":"photo","src":"media/29-the-stalls-below-fushimi-ina-3.jpg","thumb":"media/thumbs/29-the-stalls-below-fushimi-ina-3.jpg"},{"k":"photo","src":"media/29-the-stalls-below-fushimi-ina-4.jpg","thumb":"media/thumbs/29-the-stalls-below-fushimi-ina-4.jpg"}]},{"cover":false,"leg":"Nara","place":"The deer of Nara","short":"The deer of Nara","note":"One out in the middle of the street, minding its own business. The other walked straight over to me — that's the one I fed.","when":"Monday 16 November, 3:09pm–3:49pm","day":"16 Nov","iso":"2026-11-16","isoEnd":"2026-11-16","items":[{"k":"film","src":"media/30-the-deer-of-nara-1.mp4","poster":"media/posters/30-the-deer-of-nara-1.jpg","thumb":"media/thumbs/30-the-deer-of-nara-1.jpg"},{"k":"film","src":"media/30-the-deer-of-nara-2.mp4","poster":"media/posters/30-the-deer-of-nara-2.jpg","thumb":"media/thumbs/30-the-deer-of-nara-2.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Kinkaku-ji","short":"Kinkaku-ji","note":"And everyone else photographing Kinkaku-ji. The pavilion is a 1955 rebuild — a novice monk burned the original down in 1950.","when":"Tuesday 17 November, 9:48am","day":"17 Nov","iso":"2026-11-17","isoEnd":"2026-11-17","items":[{"k":"photo","src":"media/31-kinkaku-ji.jpg","thumb":"media/thumbs/31-kinkaku-ji.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Matcha dango","short":"Matcha dango","note":"Matcha-dusted grilled mochi on a skewer. A pigeon came very close to getting a bite.","when":"Tuesday 17 November, 10:30am","day":"17 Nov","iso":"2026-11-17","isoEnd":"2026-11-17","items":[{"k":"photo","src":"media/32-matcha-dango.jpg","thumb":"media/thumbs/32-matcha-dango.jpg"}]},{"cover":false,"leg":"Kyoto","place":"The bamboo grove","short":"The bamboo grove","note":"Arashiyama. The one everybody means when they say bamboo forest.","when":"Tuesday 17 November, 11:37am","day":"17 Nov","iso":"2026-11-17","isoEnd":"2026-11-17","items":[{"k":"photo","src":"media/33-the-bamboo-grove.jpg","thumb":"media/thumbs/33-the-bamboo-grove.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Katsu curry","short":"Katsu curry, again","note":"Followed my nose to a place in Arashiyama. Worth it.","when":"Tuesday 17 November, 12:56pm","day":"17 Nov","iso":"2026-11-17","isoEnd":"2026-11-17","items":[{"k":"photo","src":"media/34-katsu-curry-again.jpg","thumb":"media/thumbs/34-katsu-curry-again.jpg"}]},{"cover":false,"leg":"Kyoto","place":"Dinner down in the station","short":"Dinner at Wako","note":"Wako, on a counter in the station concourse — a breaded pork cutlet, ebi fry, endless rice. One of the best meals I had in Japan, and not a tourist in sight.","when":"Tuesday 17 November, 6:30pm","day":"17 Nov","iso":"2026-11-17","isoEnd":"2026-11-17","items":[{"k":"photo","src":"media/35-dinner-at-wako.jpg","thumb":"media/thumbs/35-dinner-at-wako.jpg"}]},{"cover":false,"leg":"Osaka","place":"Up the Umeda Sky Building","short":"Up the Umeda Sky Building","note":"The escalator crosses the open gap between the two towers on the way to the top. Lit the whole way.","when":"Wednesday 18 November, 9:16pm","day":"18 Nov","iso":"2026-11-18","isoEnd":"2026-11-18","items":[{"k":"film","src":"media/36-up-the-umeda-sky-building.mp4","poster":"media/posters/36-up-the-umeda-sky-building.jpg","thumb":"media/thumbs/36-up-the-umeda-sky-building.jpg"}]},{"cover":false,"leg":"Osaka","place":"Night skyline from the top","short":"Night skyline","note":"Osaka from the open-air deck, about 170m up. It was drizzling and I did not care — top five views I've seen in my life.","when":"Wednesday 18 November, 9:22pm","day":"18 Nov","iso":"2026-11-18","isoEnd":"2026-11-18","items":[{"k":"film","src":"media/37-night-skyline.mp4","poster":"media/posters/37-night-skyline.jpg","thumb":"media/thumbs/37-night-skyline.jpg"}]},{"cover":false,"leg":"Osaka","place":"Osaka Castle","short":"Osaka Castle","note":"Built by Toyotomi Hideyoshi from 1583 — he unified Japan, but ruled as regent and was never shogun. The tower is a 1931 reconstruction paid for by public subscription; the stone walls below it are the genuine 17th-century article.","when":"Thursday 19 November, 10:41am","day":"19 Nov","iso":"2026-11-19","isoEnd":"2026-11-19","items":[{"k":"photo","src":"media/38-osaka-castle.jpg","thumb":"media/thumbs/38-osaka-castle.jpg"}]},{"cover":false,"leg":"Osaka","place":"The Glico man","short":"The Glico man","note":"Dōtonbori. The runner has been up there since 1935, and this sixth version, all LED, went up in 2014. It switches off at the end of November for replacement, with a seventh due in spring 2027 — so I caught the old one with about ten days to spare.","when":"Thursday 19 November, 4:29pm","day":"19 Nov","iso":"2026-11-19","isoEnd":"2026-11-19","items":[{"k":"photo","src":"media/39-the-glico-man.jpg","thumb":"media/thumbs/39-the-glico-man.jpg"}]},{"cover":false,"leg":"Osaka","place":"Studio Ghibli shop","short":"Studio Ghibli shop","note":"Donguri Kyowakoku, sixth floor of Shinsaibashi PARCO. There's a tree in the middle of the shop with a Totoro hidden inside the trunk.","when":"Thursday 19 November, 5:07pm","day":"19 Nov","iso":"2026-11-19","isoEnd":"2026-11-19","items":[{"k":"photo","src":"media/40-studio-ghibli-shop.jpg","thumb":"media/thumbs/40-studio-ghibli-shop.jpg"}]},{"cover":false,"leg":"Osaka","place":"Snowman cocoa","short":"Snowman cocoa","note":"The Wonder Christmas Marche, in the square at the foot of the Umeda Sky Building. This year's theme is “The Starlight Town”, built around a 25-meter tree mapped with lights.","when":"Thursday 19 November, 8:23pm","day":"19 Nov","iso":"2026-11-19","isoEnd":"2026-11-19","items":[{"k":"photo","src":"media/41-snowman-cocoa.jpg","thumb":"media/thumbs/41-snowman-cocoa.jpg"}]},{"cover":false,"leg":"Home","place":"One last plate of curry","short":"One last plate of curry","note":"In the airport lounge, waiting to fly home. Third plate of curry in ten days. Goodbye Japan.","when":"Friday 20 November, 2:21pm","day":"20 Nov","iso":"2026-11-20","isoEnd":"2026-11-20","items":[{"k":"photo","src":"media/42-one-last-plate-of-curry.jpg","thumb":"media/thumbs/42-one-last-plate-of-curry.jpg"}]}]};
+const slides = DATA.slides;
+const stage = document.getElementById('stage');
+const railEl = document.getElementById('rail');
+const whereEl = document.getElementById('where');
+const gridEl = document.getElementById('grid');
+const tilesEl = document.getElementById('tiles');
+const SPREAD = { 1: '', 2: ' duo', 3: ' trio', 4: ' quad' };
+const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+
+let at = 0, sound = false;
+const nodes = [];
+
+/* Inline emphasis: *word* becomes <em>. Assembled from text nodes, never
+   innerHTML, so caption text can never inject markup. */
+function rich(el, str) {
+  el.textContent = '';
+  (str || '').split(/(\*[^*\n]+\*)/g).forEach(part => {
+    if (!part) return;
+    if (part.length > 2 && part[0] === '*' && part[part.length - 1] === '*') {
+      const em = document.createElement('em');
+      em.textContent = part.slice(1, -1);
+      el.appendChild(em);
+    } else {
+      el.appendChild(document.createTextNode(part));
+    }
+  });
+}
+const plain = str => (str || '').replace(/\*/g, '');
+
+/* ---- build slides ---- */
+slides.forEach((s, i) => {
+  const sec = document.createElement('section');
+  sec.className = 'slide' + (s.cover ? ' cover' : '');
+  if (s.cover) {
+    sec.innerHTML =
+      '<h1></h1><p class="route"></p>' +
+      '<p class="hint">Use <kbd>←</kbd> <kbd>→</kbd> or click. <kbd>g</kbd> for every frame.</p>' +
+      '<div class="strip"></div>';
+    sec.querySelector('h1').textContent = s.title;
+    sec.querySelector('.route').textContent = s.route;
+    const strip = sec.querySelector('.strip');
+    slides.forEach((t, j) => {
+      if (t.cover) return;
+      const b = document.createElement('button');
+      b.title = t.short || t.place;
+      b.setAttribute('aria-label', 'Go to ' + (t.short || t.place));
+      const im = document.createElement('img');
+      im.src = t.items[0].thumb; im.alt = '';
+      b.appendChild(im);
+      b.onclick = e => { e.stopPropagation(); go(j); };
+      strip.appendChild(b);
+    });
+  } else {
+    const grp = document.createElement('div');
+    // SPREAD[1] is the empty string, which is falsy: with || every single-image
+    // slide fell through to the 'quad' fallback and rendered at the smallest
+    // frame size with its caption stacked underneath. ?? only falls through
+    // for counts the map does not cover.
+    grp.className = 'group' + (SPREAD[s.items.length] ?? ' quad');
+    const plates = document.createElement('div');
+    plates.className = 'plates';
+    s.items.forEach(it => {
+      const fig = document.createElement('figure');
+      fig.className = 'frame';
+      const el = document.createElement(it.k === 'film' ? 'video' : 'img');
+      if (it.k === 'film') {
+        el.muted = true; el.loop = true; el.playsInline = true;
+        el.setAttribute('playsinline', ''); el.preload = 'none';
+        el.poster = it.poster;
+      } else {
+        el.alt = plain(s.place);
+      }
+      fig.appendChild(el);
+      plates.appendChild(fig);
+    });
+    const meta = document.createElement('div');
+    meta.className = 'meta';
+    const h = document.createElement('h2'); h.className = 'place'; rich(h, s.place);
+    meta.appendChild(h);
+    if (s.note) { const p = document.createElement('p'); p.className = 'note'; rich(p, s.note); meta.appendChild(p); }
+    const w = document.createElement('p'); w.className = 'when'; w.textContent = s.when; meta.appendChild(w);
+    if (s.items.some(it => it.k === 'film')) {
+      const b = document.createElement('button');
+      b.className = 'sound'; b.type = 'button';
+      b.setAttribute('aria-pressed', 'false');
+      b.textContent = 'Sound off';
+      b.onclick = e => { e.stopPropagation(); toggleSound(); };
+      meta.appendChild(b);
+    }
+    grp.appendChild(plates); grp.appendChild(meta);
+    sec.appendChild(grp);
+  }
+  stage.appendChild(sec);
+  nodes.push(sec);
+});
+
+/* ---- progress rail: grouped by leg, labelled with its dates ---- */
+function spanLabel(idx) {
+  const all = [];
+  idx.forEach(i => { all.push(slides[i].iso); all.push(slides[i].isoEnd || slides[i].iso); });
+  all.sort();
+  const a = all[0].split('-').map(Number), b = all[all.length - 1].split('-').map(Number);
+  if (a[1] === b[1] && a[2] === b[2]) return a[2] + ' ' + MON[a[1] - 1];
+  if (a[1] === b[1]) return a[2] + '–' + b[2] + ' ' + MON[a[1] - 1];
+  return a[2] + ' ' + MON[a[1] - 1] + '–' + b[2] + ' ' + MON[b[1] - 1];
+}
+
+const legs = [];
+slides.forEach((s, i) => {
+  if (s.cover) return;
+  const last = legs[legs.length - 1];
+  if (last && last.name === s.leg) last.idx.push(i);
+  else legs.push({ name: s.leg, idx: [i] });
+});
+legs.forEach(L => {
+  const d = document.createElement('div'); d.className = 'leg';
+  const ticks = document.createElement('div'); ticks.className = 'ticks';
+  L.idx.forEach(i => {
+    const b = document.createElement('button');
+    b.className = 'tick' + (slides[i].items.some(x => x.k === 'film') ? ' film' : '');
+    b.type = 'button';
+    b.setAttribute('aria-label', (slides[i].short || slides[i].place) + ', ' + slides[i].day);
+    b.onclick = e => { e.stopPropagation(); go(i); };
+    ticks.appendChild(b);
+  });
+  const label = document.createElement('span'); label.className = 'label';
+  const n = document.createElement('span'); n.className = 'name'; n.textContent = L.name;
+  const dt = document.createElement('span'); dt.className = 'dates'; dt.textContent = spanLabel(L.idx);
+  label.appendChild(n); label.appendChild(dt);
+  d.appendChild(ticks); d.appendChild(label);
+  L.el = d; railEl.appendChild(d);
+});
+const counter = document.createElement('button');
+counter.className = 'counter'; counter.type = 'button';
+counter.onclick = e => { e.stopPropagation(); openGrid(); };
+railEl.appendChild(counter);
+
+/* ---- grid overlay ---- */
+slides.forEach((s, i) => {
+  if (s.cover) return;
+  const b = document.createElement('button');
+  b.type = 'button';
+  const im = document.createElement('img'); im.src = s.items[0].thumb; im.alt = '';
+  const lab = document.createElement('span'); lab.className = 'lab'; lab.textContent = s.short || s.place;
+  b.appendChild(im); b.appendChild(lab);
+  b.onclick = () => { closeGrid(); go(i); };
+  tilesEl.appendChild(b);
+});
+
+/* ---- only mount media near the current slide ---- */
+function mount(i, on) {
+  const s = slides[i];
+  if (!s || s.cover) return;
+  const media = nodes[i].querySelectorAll('.frame img,.frame video');
+  s.items.forEach((it, k) => {
+    const el = media[k]; if (!el) return;
+    if (on && !el.getAttribute('src')) el.setAttribute('src', it.src);
+    else if (!on && el.getAttribute('src')) {
+      if (el.tagName === 'VIDEO') el.pause();
+      el.removeAttribute('src');
+      if (el.tagName === 'VIDEO') el.load();
+    }
+  });
+}
+
+function playState() {
+  slides.forEach((s, i) => {
+    if (s.cover) return;
+    nodes[i].querySelectorAll('video').forEach(v => {
+      if (i === at) { v.muted = !sound; const p = v.play(); if (p) p.catch(() => {}); }
+      else { v.pause(); try { v.currentTime = 0; } catch (e) {} }
+    });
+  });
+}
+
+function toggleSound() {
+  sound = !sound;
+  document.querySelectorAll('.sound').forEach(b => {
+    b.setAttribute('aria-pressed', String(sound));
+    b.textContent = sound ? 'Sound on' : 'Sound off';
+  });
+  playState();
+}
+
+/* ---- navigation ---- */
+function go(i) {
+  at = Math.max(0, Math.min(slides.length - 1, i));
+  nodes.forEach((n, k) => n.classList.toggle('on', k === at));
+
+  for (let k = 0; k < slides.length; k++) mount(k, Math.abs(k - at) <= 2);
+  playState();
+
+  const s = slides[at];
+  whereEl.innerHTML = '';
+  if (!s.cover) {
+    whereEl.append(s.leg);
+    const d = document.createElement('span'); d.className = 'day'; d.textContent = s.day;
+    whereEl.appendChild(d);
+  }
+  let n = 0;
+  legs.forEach(L => {
+    L.el.classList.toggle('here', L.idx.includes(at));
+    L.idx.forEach((i, k) => {
+      const t = L.el.querySelectorAll('.tick')[k];
+      t.classList.toggle('now', i === at);
+      t.classList.toggle('seen', i < at);
+      n++;
+    });
+  });
+  counter.textContent = s.cover ? 'See all ' + n : (slides.filter(x => !x.cover).indexOf(s) + 1) + ' of ' + n;
+}
+
+const next = () => go(at + 1);
+const prev = () => go(at - 1);
+/* A pointer click must not leave focus parked on a zone button: these are
+   full-height fixed elements, so the next keypress (or refocusing the window)
+   re-matches :focus-visible and paints its outline as a stray vertical line.
+   Keyboard activation reports detail === 0 and keeps its focus. */
+const zoneClick = fn => e => { if (e.detail) e.currentTarget.blur(); fn(); };
+document.getElementById('znext').onclick = zoneClick(next);
+document.getElementById('zprev').onclick = zoneClick(prev);
+
+function openGrid() { gridEl.classList.add('open'); tilesEl.querySelector('button').focus(); }
+function closeGrid() { gridEl.classList.remove('open'); }
+
+addEventListener('keydown', e => {
+  if (gridEl.classList.contains('open')) {
+    if (e.key === 'Escape' || e.key.toLowerCase() === 'g') { e.preventDefault(); closeGrid(); }
+    return;
+  }
+  const k = e.key.toLowerCase();
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'PageDown') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); prev(); }
+  else if (e.key === 'Home') { e.preventDefault(); go(0); }
+  else if (e.key === 'End') { e.preventDefault(); go(slides.length - 1); }
+  else if (k === 'g') { e.preventDefault(); openGrid(); }
+  else if (k === 'm') { e.preventDefault(); toggleSound(); }
+  else if (k === 'f') {
+    e.preventDefault();
+    document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen().catch(() => {});
+  }
+});
+
+let tx = 0, ty = 0;
+addEventListener('touchstart', e => { tx = e.touches[0].clientX; ty = e.touches[0].clientY; }, { passive: true });
+addEventListener('touchend', e => {
+  const dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty;
+  if (Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy)) dx < 0 ? next() : prev();
+}, { passive: true });
+
+go(0);
+
+</script>
+</body>
+</html>
